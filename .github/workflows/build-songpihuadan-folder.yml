@@ -22,11 +22,12 @@ jobs:
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
           git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
           mkdir -p "$HOME/theos/sdks" "$HOME/theos/toolchain/linux/iphone"
-          curl -fL -o /tmp/linux-ios-arm64e-clang-toolchain.tar.lzma \
-            https://github.com/sbingner/llvm-project/releases/latest/download/linux-ios-arm64e-clang-toolchain.tar.lzma
+          curl -fL -o /tmp/iOSToolchain-x86_64.tar.xz \
+            https://github.com/L1ghtmann/llvm-project/releases/download/main-update_3-eabca92/iOSToolchain-x86_64.tar.xz
           TMP=$(mktemp -d)
-          tar -xvf /tmp/linux-ios-arm64e-clang-toolchain.tar.lzma -C "$TMP"
-          cp -R "$TMP"/ios-arm64e-clang-toolchain/* "$HOME/theos/toolchain/linux/iphone/"
+          tar -xJf /tmp/iOSToolchain-x86_64.tar.xz -C "$TMP"
+          TC=$(dirname "$(find "$TMP" -type f -path '*/bin/clang' | head -1)")
+          cp -R "$TC"/* "$HOME/theos/toolchain/linux/iphone/"
           curl -fL -o /tmp/theos-sdks.zip https://github.com/theos/sdks/archive/refs/heads/master.zip
           unzip -q /tmp/theos-sdks.zip -d "$TMP"
           mv "$TMP"/sdks-master/*.sdk "$HOME/theos/sdks/"

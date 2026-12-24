@@ -5,55 +5,33 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: macos-14
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Install prerequisites
         run: |
-          sudo apt-get update
-          sudo apt-get install -y fakeroot git perl unzip build-essential \
-            libtinfo6 libssl-dev libxml2-dev libplist-dev dpkg-dev file \
-            xz-utils lzma curl clang lld pkg-config
+          brew install xz dpkg ldid || true
+          if ! command -v ldid >/dev/null 2>&1; then
+            git clone --recursive https://github.com/ProcursusTeam/ldid.git /tmp/ldid
+            make -C /tmp/ldid
+            sudo install -m 0755 /tmp/ldid/ldid /usr/local/bin/ldid
+          fi
+          echo "--- ldid ---"; ldid -h 2>&1 | head -5 || true
+          echo "--- Xcode ---"; xcode-select -p
+          echo "--- SDK ---"; xcrun --sdk iphoneos --show-sdk-path
+          echo "--- clang ---"; xcrun --sdk iphoneos -find clang
 
       - name: Setup Theos
         run: |
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
           git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
-          mkdir -p "$HOME/theos/sdks" "$HOME/theos/toolchain/linux/iphone"
-          curl -fL -o /tmp/iOSToolchain-x86_64.tar.xz \
-            https://github.com/L1ghtmann/llvm-project/releases/download/main-update_3-eabca92/iOSToolchain-x86_64.tar.xz
-          TMP=$(mktemp -d)
-          tar -xJf /tmp/iOSToolchain-x86_64.tar.xz -C "$TMP"
-          CLANG=$(find "$TMP" -path '*/bin/clang*' | head -1)
-          if [ -n "$CLANG" ]; then
-            TC=$(dirname "$(dirname "$CLANG")")
-            cp -R "$TC"/* "$HOME/theos/toolchain/linux/iphone/"
-          else
-            echo "TOOLCHAIN TREE:"; find "$TMP" -maxdepth 3 | head -40
-            exit 1
-          fi
-          echo "Toolchain clang: $("$HOME/theos/toolchain/linux/iphone/bin/clang" --version | head -1)"
-          curl -fL -o /tmp/theos-sdks.zip https://github.com/theos/sdks/archive/refs/heads/master.zip
-          unzip -q /tmp/theos-sdks.zip -d "$TMP"
-          mv "$TMP"/sdks-master/*.sdk "$HOME/theos/sdks/"
-          echo "SDKs: $(ls "$HOME/theos/sdks")"
-          echo "Toolchain: $(ls "$HOME/theos/toolchain/linux/iphone/bin" | head)"
-
-      - name: Build ldid
-        run: |
-          git clone --recursive https://github.com/ProcursusTeam/ldid.git /tmp/ldid
-          make -C /tmp/ldid
-          sudo install -m 0755 /tmp/ldid/ldid /usr/local/bin/ldid
-          ldid -h 2>&1 | head -3 || true
 
       - name: Build rootless deb
         run: |
           export THEOS="$HOME/theos"
-          export PATH="$THEOS/bin:$THEOS/toolchain/linux/iphone/bin:$PATH"
-          export THEOS_SDK="$THEOS/sdks/$(ls "$THEOS/sdks" | grep '^iPhoneOS' | sort -V | tail -1)"
-          echo "THEOS_SDK=$THEOS_SDK"
+          export PATH="$THEOS/bin:/usr/local/bin:$PATH"
           make clean
           make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
           ls -l packages/

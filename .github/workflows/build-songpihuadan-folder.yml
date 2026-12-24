@@ -26,8 +26,15 @@ jobs:
             https://github.com/L1ghtmann/llvm-project/releases/download/main-update_3-eabca92/iOSToolchain-x86_64.tar.xz
           TMP=$(mktemp -d)
           tar -xJf /tmp/iOSToolchain-x86_64.tar.xz -C "$TMP"
-          TC=$(dirname "$(find "$TMP" -type f -path '*/bin/clang' | head -1)")
-          cp -R "$TC"/* "$HOME/theos/toolchain/linux/iphone/"
+          CLANG=$(find "$TMP" -path '*/bin/clang*' | head -1)
+          if [ -n "$CLANG" ]; then
+            TC=$(dirname "$(dirname "$CLANG")")
+            cp -R "$TC"/* "$HOME/theos/toolchain/linux/iphone/"
+          else
+            echo "TOOLCHAIN TREE:"; find "$TMP" -maxdepth 3 | head -40
+            exit 1
+          fi
+          echo "Toolchain clang: $("$HOME/theos/toolchain/linux/iphone/bin/clang" --version | head -1)"
           curl -fL -o /tmp/theos-sdks.zip https://github.com/theos/sdks/archive/refs/heads/master.zip
           unzip -q /tmp/theos-sdks.zip -d "$TMP"
           mv "$TMP"/sdks-master/*.sdk "$HOME/theos/sdks/"

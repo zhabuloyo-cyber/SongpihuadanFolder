@@ -15,7 +15,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y fakeroot git perl unzip build-essential \
             libtinfo5 libssl-dev libxml2-dev libplist-dev dpkg-dev file \
-            xz-utils lzma curl clang lld
+            xz-utils lzma curl clang lld pkg-config
 
       - name: Setup Theos
         run: |
@@ -36,9 +36,8 @@ jobs:
       - name: Build ldid
         run: |
           git clone --recursive https://github.com/ProcursusTeam/ldid.git /tmp/ldid
-          cd /tmp/ldid
-          gcc -O2 -o ldid ldid.cpp -I. -x c++ lookup2.c -lcrypto
-          sudo install -m 0755 ldid /usr/local/bin/ldid
+          make -C /tmp/ldid
+          sudo install -m 0755 /tmp/ldid/ldid /usr/local/bin/ldid
           ldid -h 2>&1 | head -3 || true
 
       - name: Build rootless deb

@@ -1,0 +1,9 @@
+Package: com.songpihuadan.folderbg
+Name: 怂皮花蛋的文件夹
+Version: 0.0.2
+Architecture: iphoneos-arm64e
+Description: 怂皮花蛋的文件夹 - 自定义文件夹背景，支持图片/GIF/视频背景、暗化遮罩与视频声音控制，怂皮花蛋出品
+Maintainer: 怂皮花蛋
+Author: 怂皮花蛋
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.7100) | ellekit

@@ -5,32 +5,48 @@ on:
 
 jobs:
   build:
-    runs-on: macos-13
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Install prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fakeroot git perl unzip build-essential \
+            libtinfo5 libssl-dev libxml2-dev libplist-dev dpkg-dev file \
+            xz-utils lzma curl clang lld
+
       - name: Setup Theos
-        uses: waruhachi/theos-action@v2.6.6
-        with:
-          theos-src: 'theos/theos'
-          theos-branch: 'master'
-          sdks-src: 'theos/sdks'
-          sdks-branch: 'master'
-          remotelog: false
-          libgcuniversal: false
-          altlist: false
-          comet: false
-          orion: false
-          shook: false
-          libsandy: false
+        run: |
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
+          mkdir -p "$HOME/theos/sdks" "$HOME/theos/toolchain/linux/iphone"
+          curl -fL -o /tmp/linux-ios-arm64e-clang-toolchain.tar.lzma \
+            https://github.com/sbingner/llvm-project/releases/latest/download/linux-ios-arm64e-clang-toolchain.tar.lzma
+          TMP=$(mktemp -d)
+          tar -xvf /tmp/linux-ios-arm64e-clang-toolchain.tar.lzma -C "$TMP"
+          cp -R "$TMP"/ios-arm64e-clang-toolchain/* "$HOME/theos/toolchain/linux/iphone/"
+          curl -fL -o /tmp/theos-sdks.zip https://github.com/theos/sdks/archive/refs/heads/master.zip
+          unzip -q /tmp/theos-sdks.zip -d "$TMP"
+          mv "$TMP"/sdks-master/*.sdk "$HOME/theos/sdks/"
+          echo "SDKs: $(ls "$HOME/theos/sdks")"
+          echo "Toolchain: $(ls "$HOME/theos/toolchain/linux/iphone/bin" | head)"
+
+      - name: Build ldid
+        run: |
+          git clone --recursive https://github.com/ProcursusTeam/ldid.git /tmp/ldid
+          cd /tmp/ldid
+          gcc -O2 -o ldid ldid.cpp -I. -x c++ lookup2.c -lcrypto
+          sudo install -m 0755 ldid /usr/local/bin/ldid
+          ldid -h 2>&1 | head -3 || true
 
       - name: Build rootless deb
         run: |
-          SDKS="$GITHUB_WORKSPACE/theos/sdks"
-          LATEST=$(ls -d "$SDKS"/iPhoneOS*.sdk | sort -V | tail -1)
-          export THEOS_SDK="$LATEST"
-          echo "THEOS_SDK=$LATEST"
+          export THEOS="$HOME/theos"
+          export PATH="$THEOS/bin:$THEOS/toolchain/linux/iphone/bin:$PATH"
+          export THEOS_SDK="$THEOS/sdks/$(ls "$THEOS/sdks" | grep '^iPhoneOS' | sort -V | tail -1)"
+          echo "THEOS_SDK=$THEOS_SDK"
           make clean
           make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
           ls -l packages/

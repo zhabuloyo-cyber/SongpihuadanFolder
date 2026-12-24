@@ -5,7 +5,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -14,7 +14,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y fakeroot git perl unzip build-essential \
-            libtinfo5 libssl-dev libxml2-dev libplist-dev dpkg-dev file \
+            libtinfo6 libssl-dev libxml2-dev libplist-dev dpkg-dev file \
             xz-utils lzma curl clang lld pkg-config
 
       - name: Setup Theos

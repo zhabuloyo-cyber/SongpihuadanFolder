@@ -62,6 +62,8 @@ static BOOL const kFBDefaultSoundEnabled = YES;
 - (void)folderControllerWillClose:(id)arg1;
 @end
 
+static void FBRefreshVisible(void);
+
 #pragma mark - 素材工具
 
 static NSSet<NSString *> * FBImageExts(void) {

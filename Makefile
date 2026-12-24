@@ -2,8 +2,14 @@
 # 目标环境：Dopamine rootless / ElleKit / iOS 16.2
 THEOS_PACKAGE_SCHEME = rootless
 
-TARGET := iphone:clang:latest:12.0
+TARGET := iphone:clang:latest:14.0
 TARGET_VERSION := 0.0.2
+
+# Linux clang19 工具链的 libc++ 缺少 __config_site，编译 SDK modules 时会报
+# fatal error: '__config_site' file not found。该文件通常位于
+# include/<triple>/c++/v1/，而 clang 只在 include/c++/v1/ 里找。
+# 在 make 解析阶段幂等补齐；此文件为普通路径，可直接通过 GitHub API 维护。
+FIX_LIBCXX_CONFIG_SITE := $(shell TC="$(THEOS)/toolchain/linux/iphone"; INC="$$TC/include/c++/v1"; if [ -d "$$INC" ] && [ ! -e "$$INC/__config_site" ]; then SITE=`find "$$TC" -name __config_site 2>/dev/null | head -1`; if [ -n "$$SITE" ]; then cp "$$SITE" "$$INC/__config_site"; else : > "$$INC/__config_site"; fi; fi)
 
 # SpringBoard 是 arm64e 进程，编译 fat binary 避免 incompatible architecture
 ARCHS := arm64 arm64e
